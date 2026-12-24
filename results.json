@@ -1,0 +1,292 @@
+{
+ "api/pglib_opf_case118_ieee__api.m": {
+  "baseline_ac": "2.4961e+05",
+  "baseline_qc_gap": 26.07,
+  "baseline_soc_gap": 26.17,
+  "primal_float": 249614.524492341,
+  "primal_violation": 9.86233317235019e-12,
+  "L1_gamma_exact": 223943.50110450675,
+  "L1_gap_pct_vs_primal": 10.28426668682172,
+  "L1_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "223945.456536",
+   "dual_obj": "223945.014950",
+   "solve_seconds": "0.26",
+   "argv": "api/pglib_opf_case118_ieee__api.m --level 1 --reg 3e-8 --threads 1 --out raw/t_L1_19.json.gz"
+  },
+  "L1_cert": "certs/case118_ieee__api_L1.json.gz",
+  "L1_max_clique": 5,
+  "L2_gamma_exact": 248654.7715222148,
+  "L2_gap_pct_vs_primal": 0.38449404019181843,
+  "L2_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "248690.882978",
+   "dual_obj": "248689.847819",
+   "solve_seconds": "128.71",
+   "argv": "api/pglib_opf_case118_ieee__api.m --grow 4 --nb 23,24,25,26,30,38 --reg 3e-8 --threads 2 --out raw/s118a_g4A.json.gz"
+  },
+  "L2_cert": "certs/case118_ieee__api_L2.json.gz",
+  "L2_max_clique": 7
+ },
+ "sad/pglib_opf_case118_ieee__sad.m": {
+  "baseline_ac": "1.0516e+05",
+  "baseline_qc_gap": 6.79,
+  "baseline_soc_gap": 8.17,
+  "primal_float": 105155.05446879711,
+  "primal_violation": 1.085131984268628e-12,
+  "L1_gamma_exact": 101752.00437018102,
+  "L1_gap_pct_vs_primal": 3.236221136308659,
+  "L1_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "101753.624584",
+   "dual_obj": "101753.227367",
+   "solve_seconds": "0.33",
+   "argv": "sad/pglib_opf_case118_ieee__sad.m --level 1 --reg 1e-7 --threads 1 --out raw/t_L1_18.json.gz"
+  },
+  "L1_cert": "certs/case118_ieee__sad_L1.json.gz",
+  "L1_max_clique": 5,
+  "L2_gamma_exact": 105054.85111315,
+  "L2_gap_pct_vs_primal": 0.0952910501100468,
+  "L2_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "105078.687097",
+   "dual_obj": "105077.752183",
+   "solve_seconds": "130.60",
+   "argv": "sad/pglib_opf_case118_ieee__sad.m --grow 4 --nb 23,24,25,26,30,38 --reg 1e-7 --threads 2 --out raw/s118s_g4A.json.gz"
+  },
+  "L2_cert": "certs/case118_ieee__sad_L2.json.gz",
+  "L2_max_clique": 7
+ },
+ "api/pglib_opf_case14_ieee__api.m": {
+  "baseline_ac": "5.9994e+03",
+  "baseline_qc_gap": 5.13,
+  "baseline_soc_gap": 5.13,
+  "primal_float": 5999.363313530478,
+  "primal_violation": 5.689893001203927e-15,
+  "L1_gamma_exact": 5999.363018097581,
+  "L1_gap_pct_vs_primal": 4.9244041733231825e-06,
+  "L1_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "5999.363308",
+   "dual_obj": "5999.363237",
+   "solve_seconds": "0.05",
+   "argv": "api/pglib_opf_case14_ieee__api.m --level 1 --reg 1e-7 --threads 1 --out raw/t_L1_8.json.gz"
+  },
+  "L1_cert": "certs/case14_ieee__api_L1.json.gz",
+  "L1_max_clique": 3,
+  "L2_gamma_exact": 5999.341493342398,
+  "L2_gap_pct_vs_primal": 0.000363708396033946,
+  "L2_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "5999.364431",
+   "dual_obj": "5999.363931",
+   "solve_seconds": "0.26",
+   "argv": "api/pglib_opf_case14_ieee__api.m --level 2 --reg 1e-7 --threads 1 --out raw/t_L2_28.json.gz"
+  },
+  "L2_cert": "certs/case14_ieee__api_L2.json.gz",
+  "L2_max_clique": 3
+ },
+ "sad/pglib_opf_case24_ieee_rts__sad.m": {
+  "baseline_ac": "7.6918e+04",
+  "baseline_qc_gap": 2.93,
+  "baseline_soc_gap": 9.55,
+  "primal_float": 76917.96936304485,
+  "primal_violation": 7.993605777301127e-14,
+  "L1_gamma_exact": 73572.55574289076,
+  "L1_gap_pct_vs_primal": 4.349326494000483,
+  "L1_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "73572.582422",
+   "dual_obj": "73572.576279",
+   "solve_seconds": "0.07",
+   "argv": "sad/pglib_opf_case24_ieee_rts__sad.m --level 1 --reg 1e-7 --threads 1 --out raw/t_L1_10.json.gz"
+  },
+  "L1_cert": "certs/case24_ieee_rts__sad_L1.json.gz",
+  "L1_max_clique": 5,
+  "L2_gamma_exact": 76916.76504488807,
+  "L2_gap_pct_vs_primal": 0.0015657175647554311,
+  "L2_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "76918.301004",
+   "dual_obj": "76918.262563",
+   "solve_seconds": "73.59",
+   "argv": "sad/pglib_opf_case24_ieee_rts__sad.m --grow 5 --reg 1e-7 --threads 2 --out raw/t24g5r7.json.gz"
+  },
+  "L2_cert": "certs/case24_ieee_rts__sad_L2.json.gz",
+  "L2_max_clique": 7
+ },
+ "api/pglib_opf_case30_as__api.m": {
+  "baseline_ac": "4.9962e+03",
+  "baseline_qc_gap": 44.61,
+  "baseline_soc_gap": 44.61,
+  "primal_float": 4996.211036405885,
+  "primal_violation": 4.2771342023684156e-13,
+  "L1_gamma_exact": 4925.845130962525,
+  "L1_gap_pct_vs_primal": 1.4083853730481932,
+  "L1_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "4925.845106",
+   "dual_obj": "4925.845054",
+   "solve_seconds": "0.10",
+   "argv": "api/pglib_opf_case30_as__api.m --level 1 --reg 3e-8 --threads 1 --out raw/t_L1_11.json.gz"
+  },
+  "L1_cert": "certs/case30_as__api_L1.json.gz",
+  "L1_max_clique": 4,
+  "L2_gamma_exact": 4996.164269236168,
+  "L2_gap_pct_vs_primal": 0.0009360527282842313,
+  "L2_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "4996.175081",
+   "dual_obj": "4996.170374",
+   "solve_seconds": "3.38",
+   "argv": "api/pglib_opf_case30_as__api.m --reg 1e-7 --threads 2 --out raw/t30ag0r7.json.gz"
+  },
+  "L2_cert": "certs/case30_as__api_L2.json.gz",
+  "L2_max_clique": 4
+ },
+ "sad/pglib_opf_case30_ieee__sad.m": {
+  "baseline_ac": "8.2085e+03",
+  "baseline_qc_gap": 5.94,
+  "baseline_soc_gap": 9.7,
+  "primal_float": 8208.515471200692,
+  "primal_violation": 2.4045432311936565e-11,
+  "L1_gamma_exact": 8208.48164547925,
+  "L1_gap_pct_vs_primal": 0.00041208086357658047,
+  "L1_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "8208.519391",
+   "dual_obj": "8208.512159",
+   "solve_seconds": "0.06",
+   "argv": "sad/pglib_opf_case30_ieee__sad.m --level 1 --reg 3e-8 --threads 1 --out raw/t_L1_13.json.gz"
+  },
+  "L1_cert": "certs/case30_ieee__sad_L1.json.gz",
+  "L1_max_clique": 4,
+  "L2_gamma_exact": 8208.237831105364,
+  "L2_gap_pct_vs_primal": 0.003382342352920009,
+  "L2_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "8208.577890",
+   "dual_obj": "8208.586600",
+   "solve_seconds": "2.06",
+   "argv": "sad/pglib_opf_case30_ieee__sad.m --reg 1e-7 --threads 2 --out raw/t30sg0r7.json.gz"
+  },
+  "L2_cert": "certs/case30_ieee__sad_L2.json.gz",
+  "L2_max_clique": 4
+ },
+ "pglib_opf_case3_lmbd.m": {
+  "baseline_ac": "5.8126e+03",
+  "baseline_qc_gap": 1.22,
+  "baseline_soc_gap": 1.32,
+  "primal_float": 5812.642974243674,
+  "primal_violation": 2.7755575615628914e-16,
+  "L1_gamma_exact": 5789.913915932597,
+  "L1_gap_pct_vs_primal": 0.3910279439454878,
+  "L1_float": {
+   "status": "Solved",
+   "primal_obj": "5789.914048",
+   "dual_obj": "5789.913886",
+   "solve_seconds": "0.03",
+   "argv": "pglib_opf_case3_lmbd.m --level 1 --reg 1e-7 --threads 1 --out raw/t_L1_2.json.gz"
+  },
+  "L1_cert": "certs/case3_lmbd_L1.json.gz",
+  "L1_max_clique": 3,
+  "L2_gamma_exact": 5812.6429283708385,
+  "L2_gap_pct_vs_primal": 7.891906572687901e-07,
+  "L2_float": {
+   "status": "Solved",
+   "primal_obj": "5812.642998",
+   "dual_obj": "5812.642931",
+   "solve_seconds": "0.05",
+   "argv": "pglib_opf_case3_lmbd.m --level 2 --reg 1e-7 --threads 1 --out raw/t_L2_22.json.gz"
+  },
+  "L2_cert": "certs/case3_lmbd_L2.json.gz",
+  "L2_max_clique": 3
+ },
+ "api/pglib_opf_case3_lmbd__api.m": {
+  "baseline_ac": "1.1242e+04",
+  "baseline_qc_gap": 5.63,
+  "baseline_soc_gap": 9.32,
+  "primal_float": 11242.125772932624,
+  "primal_violation": 2.1860291354869332e-12,
+  "L1_gamma_exact": 10416.562142069466,
+  "L1_gap_pct_vs_primal": 7.343483319238842,
+  "L1_float": {
+   "status": "Solved",
+   "primal_obj": "10416.562186",
+   "dual_obj": "10416.562136",
+   "solve_seconds": "0.03",
+   "argv": "api/pglib_opf_case3_lmbd__api.m --level 1 --reg 1e-7 --threads 1 --out raw/t_L1_4.json.gz"
+  },
+  "L1_cert": "certs/case3_lmbd__api_L1.json.gz",
+  "L1_max_clique": 3,
+  "L2_gamma_exact": 11242.125706118,
+  "L2_gap_pct_vs_primal": 5.943237568750703e-07,
+  "L2_float": {
+   "status": "Solved",
+   "primal_obj": "11242.125783",
+   "dual_obj": "11242.125712",
+   "solve_seconds": "0.03",
+   "argv": "api/pglib_opf_case3_lmbd__api.m --level 2 --reg 1e-7 --threads 1 --out raw/t_L2_24.json.gz"
+  },
+  "L2_cert": "certs/case3_lmbd__api_L2.json.gz",
+  "L2_max_clique": 3
+ },
+ "api/pglib_opf_case57_ieee__api.m": {
+  "baseline_ac": "3.6242e+04",
+  "baseline_qc_gap": 7.93,
+  "baseline_soc_gap": 8.2,
+  "primal_float": 36242.46137507911,
+  "primal_violation": 2.4424906541753444e-14,
+  "L1_gamma_exact": 36229.053307399554,
+  "L1_gap_pct_vs_primal": 0.036995466562805834,
+  "L1_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "36229.179723",
+   "dual_obj": "36229.149773",
+   "solve_seconds": "0.19",
+   "argv": "api/pglib_opf_case57_ieee__api.m --level 1 --reg 3e-8 --threads 1 --out raw/t_L1_15.json.gz"
+  },
+  "L1_cert": "certs/case57_ieee__api_L1.json.gz",
+  "L1_max_clique": 6,
+  "L2_gamma_exact": 36242.355638673354,
+  "L2_gap_pct_vs_primal": 0.0002917473089447675,
+  "L2_float": {
+   "status": "AlmostSolved",
+   "primal_obj": "36242.493473",
+   "dual_obj": "36242.490744",
+   "solve_seconds": "47.68",
+   "argv": "api/pglib_opf_case57_ieee__api.m --grow 4 --reg 1e-7 --threads 2 --out raw/t57g4r7.json.gz"
+  },
+  "L2_cert": "certs/case57_ieee__api_L2.json.gz",
+  "L2_max_clique": 6
+ },
+ "api/pglib_opf_case5_pjm__api.m": {
+  "baseline_ac": "7.8950e+04",
+  "baseline_qc_gap": 1.75,
+  "baseline_soc_gap": 1.75,
+  "primal_float": 78949.91037895714,
+  "primal_violation": 8.952838470577262e-13,
+  "L1_gamma_exact": 78790.08948595423,
+  "L1_gap_pct_vs_primal": 0.20243327982991666,
+  "L1_float": {
+   "status": "Solved",
+   "primal_obj": "78790.091114",
+   "dual_obj": "78790.090962",
+   "solve_seconds": "0.04",
+   "argv": "api/pglib_opf_case5_pjm__api.m --level 1 --reg 1e-7 --threads 1 --out raw/t_L1_6.json.gz"
+  },
+  "L1_cert": "certs/case5_pjm__api_L1.json.gz",
+  "L1_max_clique": 3,
+  "L2_gamma_exact": 78949.90532750537,
+  "L2_gap_pct_vs_primal": 6.398299556842346e-06,
+  "L2_float": {
+   "status": "Solved",
+   "primal_obj": "78949.909888",
+   "dual_obj": "78949.910033",
+   "solve_seconds": "0.13",
+   "argv": "api/pglib_opf_case5_pjm__api.m --level 2 --reg 1e-7 --threads 1 --out raw/t_L2_26.json.gz"
+  },
+  "L2_cert": "certs/case5_pjm__api_L2.json.gz",
+  "L2_max_clique": 3
+ }
+}

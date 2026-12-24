@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use these exact rational Moment-SOS AC-OPF certificates or verifier, please cite this work as below."
+title: "Solver-Free Exact-Rational Chordal-Sparse Level-2 Moment-SOS Global Lower-Bound Certificates for High-Gap Meshed PGLib-OPF Benchmarks"
+version: "1.0.0"
+date-released: "2026-12-24"
+license: "MIT"
+authors:
+  - family-names: "Houlberg"
+    given-names: "Anders"
+    orcid: "https://orcid.org/0009-0001-5943-3957"
+    affiliation: "Ainders Math Lab, Copenhagen, Denmark"
+    email: "anders@ainders.dk"
+keywords:
+  - "AC Optimal Power Flow"
+  - "PGLib-OPF"
+  - "Moment-SOS hierarchy"
+  - "Exact rational certification"
+  - "Sum-of-Squares"
+  - "Chordal sparsity"
+  - "Global optimization"
+  - "Semidefinite programming"

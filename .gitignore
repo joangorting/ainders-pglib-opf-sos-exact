@@ -1,0 +1,7 @@
+_upstream_pglib_opf/
+__pycache__/
+*.pyc
+.venv/
+raw/
+logs/
+.DS_Store

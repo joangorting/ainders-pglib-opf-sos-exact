@@ -1,0 +1,288 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=22mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\emergencystretch=1.5em
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\ImPart}{\operatorname{Im}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\case}[1]{\text{\small\texttt{#1}}}
+
+\title{\textbf{Solver-Free Exact-Rational Chordal-Sparse Level-2 Moment-SOS Global Lower-Bound Certificates for High-Gap Meshed PGLib-OPF Benchmarks}}
+
+\author{Anders Houlberg\\
+\small Ainders Math Lab, Copenhagen, Denmark\\
+\small \href{https://orcid.org/0009-0001-5943-3957}{ORCID: 0009-0001-5943-3957}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The alternating-current optimal power flow (AC-OPF) problem is a non-convex polynomial optimization problem central to transmission system operation and congested market clearing. On stressed and small-angle-difference meshed networks in the IEEE PES \texttt{PGLib-OPF v23.07} benchmark library, standard second-order cone (SOC), quadratic convex (QC), and first-order Shor semidefinite programming (SDP) relaxations leave substantial optimality gaps---up to $44.61\%$ (SOC/QC) and $10.28\%$ (Level-1 SDP). While second-order Moment-SOS relaxations tighten these bounds numerically, interior-point SDP solvers frequently terminate with reduced accuracy (\texttt{AlmostSolved}) and can return floating-point dual objectives that strictly \emph{exceed} feasible AC generation costs, rendering raw numerical SDP outputs invalid as lower-bound proofs.
+
+We construct standalone, solver-free, exact-rational ($\QQ$) global lower-bound certificates from a $U(1)$-symmetry-reduced, chordal-sparse selective Level-2 Moment-SOS hierarchy and verify them using a zero-dependency pure Python standard-library checker (\texttt{verify\_opf\_sos.py}) executed under \texttt{python3 -I -O -B} with integer and \texttt{fractions.Fraction} arithmetic only. Every Gram matrix is proved positive semidefinite by fraction-free Bareiss $LDL^{\top}$ elimination, transcendental branch-angle bounds are enclosed outwardly by Machin-formula $\pi$ and alternating Taylor bounds of width $< 10^{-15}$, and polynomial rounding remainders are cancelled identically via explicit $V_{\max}$ box absorption deducted from the certified bound $\gamma \in \QQ$. Across five high-gap meshed \texttt{PGLib-OPF v23.07} benchmarks from 24 to 118 buses, our exact-$\QQ$ Level-2 certificates strictly surpass both Level-1 exact SDP bounds and published first-order lifted-SDP rational lower endpoints (by $>13.5\,\$/\mathrm{h}$ on all five rows) while closing numerical gaps to IPOPT AC primal solutions (exact constraint violation $\le 2.5\times 10^{-11}$ p.u.) below $0.4\%$: \texttt{case30\_as\_\_api} ($44.61\%$ SOC/QC, $1.4084\%$ L1 $\to$ $0.0009\%$ L2), \texttt{case118\_ieee\_\_api} ($26.17\%$ SOC, $10.2843\%$ L1 $\to$ $0.3845\%$ L2), \texttt{case24\_ieee\_rts\_\_sad} ($9.55\%$ SOC, $4.3493\%$ L1 $\to$ $0.0016\%$ L2), \texttt{case57\_ieee\_\_api} ($8.20\%$ SOC, $0.0370\%$ L1 $\to$ $0.0003\%$ L2), and \texttt{case118\_ieee\_\_sad} ($8.17\%$ SOC, $3.2362\%$ L1 $\to$ $0.0953\%$ L2). An additional 30-bus target (\texttt{case30\_ieee\_\_sad}) and four $\le 14$-bus calibration rows are reported and separated transparently. All 20 shipped certificates (10 Level-1 and 10 Level-2) pass independent verification and 117/117 adversarial tamper mutations are rejected.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Optimal power flow under the exact alternating-current (AC-OPF) physics is a foundational non-convex optimization problem in electrical power engineering, governing real-time dispatch, congestion management, and nodal pricing across meshed transmission grids~\cite{babaeinejadsarookolaee2019pglib}. Because local nonlinear programming solvers such as IPOPT provide only candidate feasible points without global optimality guarantees, convex relaxations---specifically second-order cone (SOC), quadratic convex (QC), and Shor semidefinite programming (SDP) relaxations---are widely used to bound the global minimum generation cost from below.
+
+On stressed active-power-increase (\texttt{api}) and small-angle-difference (\texttt{sad}) cases in PGLib-OPF~v23.07, first-order relaxations exhibit large gaps: $44.61\%$ SOC/QC on \texttt{case30\_as\_\_api}, $26.17\%$ SOC ($10.28\%$ Level-1 SDP) on \texttt{case118\_ieee\_\_api}, and $9.55\%$ SOC ($4.35\%$ Level-1 SDP) on \texttt{case24\_ieee\_rts\_\_sad}. Higher-order Moment-SOS relaxations~\cite{lasserre2001global} exploiting correlative and term sparsity~\cite{wang2022certifying,lefranc2024second} dramatically narrow these gaps numerically, yet interior-point SDP solvers often encounter numerical ill-conditioning and slow progress on second-order blocks. Indeed, as documented in Section~\ref{sec:results}, Clarabel's floating-point Level-2 \texttt{dual\_obj} strictly \emph{exceeds} the feasible AC generation cost by $\ge 0.001\,\$/\mathrm{h}$ on three of our ten tested \texttt{PGLib-OPF} cases (by up to $+0.293\,\$/\mathrm{h}$ on \texttt{case24\_ieee\_rts\_\_sad}, and by $+0.0006\,\$/\mathrm{h}$ on \texttt{case14\_ieee\_\_api}), confirming that raw floating-point SDP objective values cannot serve as rigorous lower bounds.
+
+\paragraph{Contributions and Claim Discipline.}
+We present an end-to-end exact-rational certification pipeline and standalone verifier for sparse Level-2 Moment-SOS lower bounds on \texttt{PGLib-OPF v23.07}:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{Five High-Gap 24-to-118-Bus Exact-$\QQ$ Level-2 Lower-Bound Theorems.} On five high-gap meshed benchmarks---\texttt{case24\_ieee\_rts\_\_sad}, \texttt{case30\_as\_\_api}, \texttt{case57\_ieee\_\_api}, \texttt{case118\_ieee\_\_api}, and \texttt{case118\_ieee\_\_sad}---we produce compact, self-contained rational certificates proving lower bounds $\gamma \in \QQ$ that strictly surpass both exact Level-1 Shor/chordal SDP bounds and the published first-order lifted-SDP rational lower endpoints of Daugherty, Ward, and Ryan~\cite{daugherty2026catalogue} (by $>13.5\,\$/\mathrm{h}$ on every row), achieving numerical optimality gaps between $0.0003\%$ and $0.3845\%$ relative to IPOPT AC primal solutions.
+\item \textbf{Honest Separation of Excluded and Calibration Rows.} Case \texttt{case30\_ieee\_\_sad} is excluded from our Level-2 improvement claims because its Level-1 SDP relaxation is already tight ($0.0004\%$ gap) and rounding makes its Level-2 bound fractionally weaker ($8208.237$ vs.\ $8208.481$). Likewise, our four $\le 14$-bus cases (\texttt{case3\_lmbd}, \texttt{case3\_lmbd\_\_api}, \texttt{case5\_pjm\_\_api}, and \texttt{case14\_ieee\_\_api}) overlap prior exact-rational branch-and-bound optimality intervals~\cite{daugherty2026small} and serve strictly as calibration benchmarks.
+\item \textbf{Zero-Dependency Exact-$\QQ$ Verifier and Adversarial Suite.} Our trusted checker \texttt{verify\_opf\_sos.py} runs under \texttt{python3 -I -O -B} using only seven Python standard-library modules (\texttt{fractions}, \texttt{gzip}, \texttt{hashlib}, \texttt{json}, \texttt{re}, \texttt{sys}, \texttt{zlib}), zero floating-point arithmetic, zero \texttt{assert} soundness gates, SHA-256 pinning to official upstream \texttt{PGLib-OPF v23.07} files (not redistributed; fetched via \texttt{fetch\_upstream.py}), fraction-free Bareiss $LDL^{\top}$ PSD verification, explicit degree/thermal-product enforcement, and duplicate-key JSON rejection. All 20 certificates pass verification and 117/117 adversarial tamper mutations are rejected.
+\item \textbf{Explicit Scope Boundary on Primal Bounds.} Every lower bound $\gamma \in \QQ$ is an unconditional mathematical theorem for the pinned \texttt{PGLib-OPF v23.07} model. By contrast, AC primal upper bounds (\texttt{primal\_float.json}, IPOPT via CasADi) are floating-point local solutions whose maximum exact constraint violation when evaluated in the verifier's rational model is $\le 2.5\times 10^{-11}$ p.u. We do \emph{not} certify primal feasibility by interval existence; consequently, reported percentage optimality gaps remain numerical rather than certified upper-bound theorems.
+\end{enumerate}
+
+\paragraph{Related Work.}
+Numerical sparse Moment-SOS hierarchies for AC-OPF have been advanced by Wang, Magron, and Lasserre~\cite{wang2022certifying} (1.5th-order CS-TSSOS on \texttt{PGLib-OPF v20.07} in floating point; note that \texttt{case118\_ieee\_\_api} carries a different AC primal in v20.07, $2.4224\times 10^{5}$ vs.\ $2.4961\times 10^{5}$ in v23.07) and by Le Franc et al.~\cite{lefranc2024second} (floating-point second-order relaxations with Mosek~9.3, encountering \texttt{SLOW\_PROGRESS} on several stressed cases and noting for a large-scale bound that it should be carefully certified). On the exact-rational side, Oustry et al.~\cite{oustry2022certified} introduced exact rational certification for \emph{Level-1} clique-based Shor SDP duals on \texttt{PGLib-OPF v21.07} via $UDU^{H}$ factorization and Gershgorin remainder bounds, listing the complex SOS hierarchy as future work. Most closely related on \texttt{PGLib-OPF v23.07}, Daugherty, Ward, and Ryan~\cite{daugherty2026small,daugherty2026catalogue,daugherty2026ots} certify exact-rational branch-and-bound optimality intervals for all nine $\le 14$-bus cases~\cite{daugherty2026small}, exact all-topology switching intervals~\cite{daugherty2026ots}, and a 60-case catalogue pairing first-order lifted-SDP rational lower certificates (in voltage, generator, and terminal-flow coordinates) with interval-existence primal upper certificates~\cite{daugherty2026catalogue}. To our knowledge, no prior work releases standalone, solver-free, zero-residual exact-$\QQ$ \emph{Level-2} Moment-SOS lower-bound certificates for 24-to-118-bus high-gap \texttt{PGLib-OPF v23.07} benchmarks.
+
+\section{Exact-Rational AC-OPF Model and Rigorous Relaxations}
+\label{sec:model}
+
+We adopt the exact per-unit AC-OPF specification of \texttt{PGLib-OPF v23.07} (\texttt{MODEL.tex}, repository commit \texttt{dc6be4b2f85ca0e776952ec22cbd4c22396ea5a3})~\cite{babaeinejadsarookolaee2019pglib}. Every numeric token in an upstream MATPOWER \texttt{.m} file is parsed directly into an exact rational number $r \in \QQ$ via \texttt{fractions.Fraction} without passing through IEEE-754 floating point.
+
+Let $\mathcal{N}$ be the set of buses, $\mathcal{G}$ the set of in-service generators (\texttt{gen\_status == 1}), and $\mathcal{E}$ the set of in-service branches (\texttt{br\_status == 1}), with base power $S_{\mathrm{base}} > 0$. Each bus $k \in \mathcal{N}$ carries complex voltage $V_k = e_k + i f_k \in \CC$, voltage magnitude bounds $0 < V_k^{\min} \le |V_k| \le V_k^{\max}$, constant demand $(P_k^d, Q_k^d)$, and shunt admittance $Y_k^s = g_k^s - i b_k^s$ corresponding to MATPOWER columns $(G_s, B_s)/S_{\mathrm{base}}$ so that the shunt complex power withdrawal is $(g_k^s - i b_k^s)|V_k|^2$. Each generator $g \in \mathcal{G}$ at bus $k(g)$ has active and reactive power variables $(p_g, q_g) \in [p_g^{\min}, p_g^{\max}] \times [q_g^{\min}, q_g^{\max}]$ and convex quadratic generation cost
+\[
+c_g(p_g) = \tilde{c}_{2,g} p_g^2 + \tilde{c}_{1,g} p_g + \tilde{c}_{0,g}, \qquad \tilde{c}_{2,g} = c_{2,g} S_{\mathrm{base}}^2 \ge 0,\quad \tilde{c}_{1,g} = c_{1,g} S_{\mathrm{base}},\quad \tilde{c}_{0,g} = c_{0,g}.
+\]
+The verifier strictly rejects any file containing unsupported \texttt{mpc} fields, non-convex costs ($\tilde{c}_{2,g} < 0$), non-quadratic cost models, nonzero phase shifts (\texttt{shift != 0}; none appear in the ten certified cases), zero-impedance branches, or angle limits outside $(-90^{\circ}, 90^{\circ})$.
+
+For each branch $\ell = (i, j) \in \mathcal{E}$ with series impedance $z_\ell = r_\ell + i x_\ell \neq 0$, line charging $b_\ell^c$, tap ratio $\tau_\ell > 0$ (defaulting to $1$ when MATPOWER tap is $0$), and conjugate series admittance $\bar{y}_\ell = (r_\ell + i x_\ell)/(r_\ell^2 + x_\ell^2)$, the complex power flows leaving the from-bus $i$ and to-bus $j$ are quadratic forms in $(V, \bar{V})$:
+\begin{align}
+S_\ell^f(V) &= \frac{\bar{y}_\ell - \frac{i}{2} b_\ell^c}{\tau_\ell^2} V_i \bar{V}_i - \frac{\bar{y}_\ell}{\tau_\ell} V_i \bar{V}_j, &
+S_\ell^t(V) &= \left(\bar{y}_\ell - \frac{i}{2} b_\ell^c\right) V_j \bar{V}_j - \frac{\bar{y}_\ell}{\tau_\ell} V_j \bar{V}_i.
+\end{align}
+Summing incident branch flows and shunt withdrawals defines the net network withdrawal $S_k(V) = P_k(V) + i Q_k(V)$ at each bus $k$, giving the power-balance equalities
+\begin{equation}
+h_{P,k}(V, p) = \sum_{g:\,k(g)=k} p_g - P_k^d - P_k(V) = 0, \qquad
+h_{Q,k}(V, q) = \sum_{g:\,k(g)=k} q_g - Q_k^d - Q_k(V) = 0.
+\end{equation}
+Branch apparent-power limits require $|S_\ell^f(V)|^2 \le (s_\ell^{\max})^2$ and $|S_\ell^t(V)|^2 \le (s_\ell^{\max})^2$ whenever $s_\ell^{\max} > 0$, and branch voltage-angle difference limits require $\theta_\ell^{\min} \le \arg(V_i \bar{V}_j) \le \theta_\ell^{\max}$ with $-90^{\circ} < \theta_\ell^{\min} \le 0 \le \theta_\ell^{\max} < 90^{\circ}$.
+
+\paragraph{Two Rigorous Feasible-Set Relaxations.}
+To obtain an exact polynomial problem over $\QQ$, the verifier applies exactly two sound relaxations, each of which only enlarges the feasible set (hence any lower bound on the relaxed set holds unconditionally on the exact AC-OPF feasible set):
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{(R1) Phase-Reference Removal.} Dropping the slack-bus reference-angle constraint leaves the global minimum unchanged because the objective and every physical constraint are invariant under global $U(1)$ phase rotation $V \mapsto e^{i\phi} V$.
+\item \textbf{(R2) Outward Rational Trigonometric Enclosures.} For any angle $\alpha \in [0^{\circ}, 90^{\circ})$, the verifier computes an exact rational interval enclosing $\pi$ using Machin's identity $\pi = 16\arctan(1/5) - 4\arctan(1/239)$ (40 and 12 alternating series terms, respectively), converts $\alpha$ to radians outwardly at 80-bit dyadic precision, and evaluates 24 terms of the alternating Taylor series for $\sin$ and $\cos$ to produce rational enclosures $[t_{\mathrm{lo}}(\alpha), t_{\mathrm{hi}}(\alpha)] \ni \tan\alpha$ and $[c_{\mathrm{lo}}(\alpha), c_{\mathrm{hi}}(\alpha)] \ni \cos\alpha$ of width $< 10^{-15}$. The verifier uses \emph{only} the outward endpoints:
+\begin{align}
+t_{\mathrm{hi}}(\theta_\ell^{\max}) \RePart(V_i \bar{V}_j) - \ImPart(V_i \bar{V}_j) &\ge 0, \\
+\ImPart(V_i \bar{V}_j) + t_{\mathrm{hi}}(-\theta_\ell^{\min}) \RePart(V_i \bar{V}_j) &\ge 0, \\
+\RePart(V_i \bar{V}_j) - \min\!\bigl(c_{\mathrm{lo}}(\theta_\ell^{\max}),\, c_{\mathrm{lo}}(-\theta_\ell^{\min})\bigr) V_i^{\min} V_j^{\min} &\ge 0.
+\end{align}
+\end{itemize}
+In addition, the verifier re-derives valid implied polynomial relations directly from the problem data: bus net-injection boxes $[P_k^{\mathrm{lo}}, P_k^{\mathrm{hi}}]$ and $[Q_k^{\mathrm{lo}}, Q_k^{\mathrm{hi}}]$ obtained by summing generator boxes at bus $k$, fixed-generation balance equalities when $P_k^{\mathrm{lo}} = P_k^{\mathrm{hi}}$ (or $Q_k^{\mathrm{lo}} = Q_k^{\mathrm{hi}}$), and the exact zero-current relation $\bar{I}_k(V) = 0$ at every zero-injection bus (where $S_k(V) = V_k \bar{I}_k(V) = 0$ and $|V_k| \ge V_k^{\min} > 0$).
+
+\section{Chordal-Sparse Level-2 Moment-SOS Certificates}
+\label{sec:hierarchy}
+
+\paragraph{Symmetry-Reduced Sparse Relaxation.}
+Working in the complex polynomial ring $\QQ(i)[V, \bar{V}]$ with monomials $V^I \bar{V}^J$ indexed by sorted bus multisets $(I, J)$, global $U(1)$ invariance partitions the real order-2 Moment-SOS basis on any chordal clique $C \subseteq \mathcal{N}$ of size $n = |C|$ by $U(1)$ charge $|I| - |J|$:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{Charge-0 real basis} (\texttt{mom0}, dimension $1 + n^2$): $\{1, |V_i|^2, 2\RePart(V_i \bar{V}_j), 2\ImPart(V_i \bar{V}_j)\}_{i < j \in C}$.
+\item \textbf{Charge-1 complex basis} (\texttt{mom1}, dimension $n$): $\{V_i\}_{i \in C}$, also used for degree-2 localizing blocks (\texttt{loc}) multiplying quadratic inequality constraints $g(V) \ge 0$.
+\item \textbf{Charge-2 complex basis} (\texttt{mom2}, dimension $n(n+1)/2$): $\{V_i V_j\}_{i \le j \in C}$.
+\end{itemize}
+This block-diagonalization is exact (algebraically equivalent to the real rectangular $(e, f)$ order-2 hierarchy on each clique). Our Level-1 relaxation comprises chordal \texttt{mom1} blocks, scalar voltage/angle multipliers, and $2 \times 2$ Hermitian Schur-complement thermal blocks (\texttt{th2}) enforcing $\bigl[\begin{smallmatrix} s_\ell^{\max} & \bar{S}_\ell \\ S_\ell & s_\ell^{\max} \end{smallmatrix}\bigr] \succeq 0$ (which is tighter than linearizing $|S_\ell|^2$). Our selective Level-2 relaxation augments cliques constructed via minimum-fill chordal extension (merging closed neighborhoods of low-degree buses up to size parameter \texttt{--grow} and selected buses \texttt{--nb}) with \texttt{mom0} and \texttt{mom2} blocks, \texttt{loc} blocks for voltage, angle, and clique-contained injection inequalities, pairwise products of those quadratic inequalities (\texttt{sc}), quartic thermal inequalities (\texttt{thf}, \texttt{tht}), degree-2 balance multipliers (\texttt{eq}) on buses whose full closed neighborhood lies in $C$, and cubic charge-$+1$ zero-current multipliers (\texttt{cur}) at clique-contained zero-injection buses. To avoid primal-dual singularity from balance equalities during numerical SDP solves (Clarabel), our untrusted producer performs QR-pivoted facial reduction on the moment blocks and linearly dependent equality rows; deleted basis entries simply export as exact zero rows/columns in the certificate Gram matrices without affecting verification.
+
+\paragraph{Exact-$\QQ$ Certificate Identity and Zero-Residual Box Absorption.}
+Each certificate stores an integer dyadic scale exponent $s \in [0, 512]$ (denominator $D = 2^s$, with $s = 44$ in our shipped certificates), integer power-balance multipliers $(\lambda, \mu) \in \ZZ^{|\mathcal{N}|} \times \ZZ^{|\mathcal{N}|}$, a list of integer-scaled dual terms, and a claimed exact rational bound $\gamma = a/b \in \QQ$ ($b > 0$). Let $\mathcal{T}$ be the certificate terms. The verifier proves the exact polynomial identity over $\QQ(i)[V, \bar{V}][p, q]$:
+\begin{align}
+\sum_{g \in \mathcal{G}} c_g(p_g) - \gamma
+&= \frac{1}{D} \sum_{k \in \mathcal{N}} \bigl(\lambda_k h_{P,k} + \mu_k h_{Q,k}\bigr)
+ + \sum_{g \in \mathcal{G}} \Bigl[\tilde{c}_{2,g}(p_g - p_g^*)^2 + a_g(p_g - p_g^*) - \frac{\mu_{k(g)}}{D}(q_g - q_g^*)\Bigr] \nonumber\\
+&\quad + \frac{1}{D} \sum_{t \in \mathcal{T}_{\mathrm{PSD}}} \langle S_t, M_t(V) \rangle
+ + \frac{1}{D} \sum_{t \in \mathcal{T}_{\mathrm{sc}}} v_t \prod_{r} g_{t,r}(V)
+ + \frac{1}{D} \sum_{t \in \mathcal{T}_{\mathrm{eq}}} q_t(V) h_t(V) \nonumber\\
+&\quad + \frac{1}{D} \sum_{t \in \mathcal{T}_{\mathrm{cur}}} \RePart\!\bigl(r_t(V) \bar{I}_{k_t}(V)\bigr) + \delta \nonumber\\
+&\quad + \frac{1}{D} \sum_{\alpha \neq ((),())} \Bigl[\bigl(|x_\alpha| B_\alpha + x_\alpha \RePart m_\alpha\bigr) + \bigl(|y_\alpha| B_\alpha - y_\alpha \ImPart m_\alpha\bigr)\Bigr],
+\label{eq:identity}
+\end{align}
+where:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item For every generator $g$, $(p_g^*, q_g^*)$ is the exact rational minimizer of $c_g(p_g) - (\lambda_{k(g)}/D) p_g - (\mu_{k(g)}/D) q_g$ over $[p_g^{\min}, p_g^{\max}] \times [q_g^{\min}, q_g^{\max}]$, and the verifier explicitly checks the exact KKT sign conditions and algebraic identity of the completed square.
+\item Every Gram matrix $S_t$ (converted to a $2k \times 2k$ real symmetric matrix when Hermitian) is proved positive semidefinite in exact integer arithmetic by \textbf{fraction-free Bareiss $LDL^{\top}$ elimination}: at each step $k$ with a nonzero pivot, the exact integer pivot is the product of all nonzero $D_{jj}$ up to $k$, so $S_t \succeq 0$ holds if and only if every pivot is nonnegative and any zero pivot has an identically zero remaining column.
+\item Every term in $\mathcal{T}$ is checked to have voltage degree $\le 2\cdot\mathrm{level}$ (with quartic thermal slacks explicitly forbidden inside \texttt{loc} or two-factor \texttt{sc} terms, blocking degree-6/8 smuggling), and the declared \texttt{level} must match the derived level ($1$ iff zero degree-4 terms appear, $2$ otherwise).
+\item After subtracting all certificate terms from the voltage Lagrangian, the exact non-constant remainder $R(V) = \sum_{\alpha \neq ((),())} (x_\alpha + i y_\alpha) m_\alpha(V)$ is verified to be Hermitian-symmetric (hence real-valued). Because every feasible voltage satisfies $|V_i| \le V_i^{\max}$, each monomial $m_\alpha = V^I \bar{V}^J$ obeys $|\RePart m_\alpha|, |\ImPart m_\alpha| \le B_\alpha := \prod_{i \in I \cup J} V_i^{\max}$. Consequently, $|x_\alpha| B_\alpha + x_\alpha \RePart m_\alpha \ge 0$ and $|y_\alpha| B_\alpha - y_\alpha \ImPart m_\alpha \ge 0$ pointwise on the feasible set. Deducting the exact \emph{absorption loss} $\frac{1}{D}\sum_{\alpha} (|x_\alpha| + |y_\alpha|) B_\alpha$ from the constant term yields $\gamma_{\mathrm{derived}} \in \QQ$ with zero residual polynomial; the certificate passes if and only if $\gamma \le \gamma_{\mathrm{derived}}$ ($\delta = \gamma_{\mathrm{derived}} - \gamma \ge 0$).
+\end{enumerate}
+
+\begin{theorem}[Soundness of Exact-$\QQ$ Certificate Verification]
+\label{thm:soundness}
+If \texttt{verify\_opf\_sos.py} outputs \texttt{PASS} on a pinned \texttt{PGLib-OPF v23.07} case file and certificate with claimed rational bound $\gamma \in \QQ$, then every feasible point $(V, p, q)$ of the exact \texttt{PGLib-OPF v23.07} AC-OPF model satisfies $\sum_{g \in \mathcal{G}} c_g(p_g) \ge \gamma$.
+\end{theorem}
+\begin{proof}
+At any feasible point $(V, p, q)$, all equality terms $h_{P,k}, h_{Q,k}, h_t(V), \bar{I}_{k_t}(V)$ vanish, every generator KKT remainder is nonnegative on its box, every verified PSD Gram matrix satisfies $\langle S_t, M_t(V) \rangle \ge 0$ because $M_t(V) \succeq 0$ (and $g_{t}(V) \ge 0$ for \texttt{loc} blocks), every scalar multiplier term has $v_t \ge 0$ and $g_{t,r}(V) \ge 0$ under outward relaxations (R1)--(R2), every box-absorption bracket is nonnegative because $|V_i| \le V_i^{\max}$, and $\delta = \gamma_{\mathrm{derived}} - \gamma \ge 0$. Since~\eqref{eq:identity} holds identically coefficient by coefficient over $\QQ(i)[V, \bar{V}][p, q]$, evaluating at $(V, p, q)$ yields $\sum_g c_g(p_g) - \gamma \ge 0$.
+\end{proof}
+
+\section{Certified Benchmark Results on PGLib-OPF v23.07}
+\label{sec:results}
+
+Table~\ref{tab:main} summarizes all 20 exact-$\QQ$ certificates across six Tier-1 high-gap meshed targets (24 to 118 buses) and four $\le 14$-bus calibration rows. All exact lower bounds are rounded \emph{down} to three decimal places for tabular display; full exact rational numerators and denominators are archived in \texttt{certs/*.json.gz}. Table~\ref{tab:certstats} reports certificate structural statistics, exact absorption losses, and untrusted Clarabel floating-point solver diagnostics.
+
+\begin{table}[t]
+\centering
+\caption{Certified exact-$\QQ$ Level-1 and selective Level-2 lower bounds on \texttt{PGLib-OPF v23.07} (rounded down to 3 decimals). SOC and QC gaps are taken from upstream \texttt{BASELINE.md}. AC primal values are IPOPT floating-point local optima (exact model violation $\le 2.5\times 10^{-11}$ p.u.); hence percentage gaps are numerical, whereas all Level-1 and Level-2 lower bounds are exact-$\QQ$ theorems. Bold Level-2 entries mark strict Level-2 improvements over Level-1.}
+\label{tab:main}
+\small
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Case (\texttt{PGLib-OPF v23.07}) & AC Primal & SOC / QC & Exact L1 & L1 Gap & Exact L2 & L2 Gap & Clq \\
+ & (\$/h, float) & (\texttt{BASELINE}) & (\$/h, $\QQ$) & (\%) & (\$/h, $\QQ$) & (\%) & L1/L2 \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Tier-1 high-gap meshed targets (5/6 certified Level-2 improvements with $<1\%$ numerical gap)}} \\
+\texttt{case24\_ieee\_rts\_\_sad} & $76917.969$ & $9.55 / 2.93$ & $73572.555$ & $4.3493$ & $\mathbf{76916.765}$ & $\mathbf{0.0016}$ & $5 / 7$ \\
+\texttt{case30\_as\_\_api} & $4996.211$ & $44.61 / 44.61$ & $4925.845$ & $1.4084$ & $\mathbf{4996.164}$ & $\mathbf{0.0009}$ & $4 / 4$ \\
+\texttt{case57\_ieee\_\_api} & $36242.461$ & $8.20 / 7.93$ & $36229.053$ & $0.0370$ & $\mathbf{36242.355}$ & $\mathbf{0.0003}$ & $6 / 6$ \\
+\texttt{case118\_ieee\_\_api} & $249614.524$ & $26.17 / 26.07$ & $223943.501$ & $10.2843$ & $\mathbf{248654.771}$ & $\mathbf{0.3845}$ & $5 / 7$ \\
+\texttt{case118\_ieee\_\_sad} & $105155.054$ & $8.17 / 6.79$ & $101752.004$ & $3.2362$ & $\mathbf{105054.851}$ & $\mathbf{0.0953}$ & $5 / 7$ \\
+\texttt{case30\_ieee\_\_sad}$^{\dagger}$ & $8208.515$ & $9.70 / 5.94$ & $8208.481$ & $0.0004$ & $8208.237$ & $0.0034$ & $4 / 4$ \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Calibration rows ($\le 14$ buses; overlap prior branch-and-bound intervals~\cite{daugherty2026small})}} \\
+\texttt{case3\_lmbd} & $5812.643$ & $1.32 / 1.22$ & $5789.913$ & $0.3910$ & $\mathbf{5812.642}$ & $0.0000$ & $3 / 3$ \\
+\texttt{case3\_lmbd\_\_api} & $11242.126$ & $9.32 / 5.63$ & $10416.562$ & $7.3435$ & $\mathbf{11242.125}$ & $0.0000$ & $3 / 3$ \\
+\texttt{case5\_pjm\_\_api} & $78949.910$ & $1.75 / 1.75$ & $78790.089$ & $0.2024$ & $\mathbf{78949.905}$ & $0.0000$ & $3 / 3$ \\
+\texttt{case14\_ieee\_\_api}$^{\dagger}$ & $5999.363$ & $5.13 / 5.13$ & $5999.363$ & $0.0000$ & $5999.341$ & $0.0004$ & $3 / 3$ \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\par\footnotesize{$^{\dagger}$Already tight at Level 1; Level-2 bound is fractionally lower due to solver accuracy and remainder absorption, so these rows are not counted as Level-2 improvements.}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Level-2 certificate complexity verified by \texttt{verify\_opf\_sos.py}, exact box-absorption loss (rounded up), and untrusted Clarabel floating-point dual diagnostics. Underlined Clarabel \texttt{dual\_obj} values strictly \emph{exceed} the feasible IPOPT AC primal in Table~\ref{tab:main} by $\ge 0.001\,\$/\mathrm{h}$ (with \texttt{case14\_ieee\_\_api} also exceeding it by $+0.0006\,\$/\mathrm{h}$), illustrating why raw floating-point SDP outputs cannot be trusted without exact-$\QQ$ certification.}
+\label{tab:certstats}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Case (Level-2 Certificate) & PSD & Max PSD & Monomials & Deg-4 & Abs.\ Loss & Clarabel Float & Solve \\
+ & Blocks & Dim & Absorbed & Terms & ($\le \$/\mathrm{h}$) & \texttt{dual\_obj} & Time (s) \\
+\midrule
+\texttt{case24\_ieee\_rts\_\_sad} & $469$ & $56$ & $4113$ & $4597$ & $1.512079$ & $\underline{76918.263}$ & $73.59$ \\
+\texttt{case30\_as\_\_api} & $430$ & $20$ & $903$ & $2041$ & $0.006483$ & $4996.170$ & $3.38$ \\
+\texttt{case57\_ieee\_\_api} & $1009$ & $42$ & $6180$ & $6060$ & $0.135291$ & $\underline{36242.491}$ & $47.68$ \\
+\texttt{case118\_ieee\_\_api} & $1954$ & $56$ & $9185$ & $12941$ & $35.422498$ & $248689.848$ & $128.71$ \\
+\texttt{case118\_ieee\_\_sad} & $1954$ & $56$ & $9185$ & $12941$ & $23.041485$ & $105077.752$ & $130.60$ \\
+\texttt{case30\_ieee\_\_sad} & $422$ & $20$ & $903$ & $1951$ & $0.350278$ & $\underline{8208.587}$ & $2.06$ \\
+\midrule
+\texttt{case3\_lmbd} & $31$ & $12$ & $45$ & $291$ & $0.000005$ & $5812.643$ & $0.05$ \\
+\texttt{case3\_lmbd\_\_api} & $31$ & $12$ & $45$ & $291$ & $0.000009$ & $11242.126$ & $0.03$ \\
+\texttt{case5\_pjm\_\_api} & $61$ & $12$ & $109$ & $380$ & $0.004848$ & $78949.910$ & $0.13$ \\
+\texttt{case14\_ieee\_\_api} & $204$ & $12$ & $376$ & $1024$ & $0.022618$ & $5999.364$ & $0.26$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Key Empirical Findings.}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+\item \textbf{Exact-$\QQ$ Gap Closure on High-Gap Meshed Networks.} On \texttt{case118\_ieee\_\_api}, selective Level-2 certification lifts the exact lower bound by $+24{,}711.27\,\$/\mathrm{h}$ over Level-1 ($10.2843\% \to 0.3845\%$), while on \texttt{case24\_ieee\_rts\_\_sad} and \texttt{case118\_ieee\_\_sad} it lifts exact bounds by $+3{,}344.21\,\$/\mathrm{h}$ ($4.3493\% \to 0.0016\%$) and $+3{,}302.85\,\$/\mathrm{h}$ ($3.2362\% \to 0.0953\%$), respectively. On \texttt{case30\_as\_\_api}, where SOC and QC relaxations leave a $44.61\%$ gap and Level-1 SDP still leaves $1.4084\%$, selective Level-2 closes the numerical gap to $0.0009\%$. Across all five 24-to-118-bus targets, our exact-$\QQ$ Level-2 lower bounds strictly exceed the published first-order lifted-SDP lower endpoints of Daugherty, Ward, and Ryan~\cite{daugherty2026catalogue} by $>13.5\,\$/\mathrm{h}$ (the smallest margin occurs on \texttt{case57\_ieee\_\_api}, where Level-1 is already within $0.0370\%$).
+\item \textbf{Floating-Point SDP Invalidity Eliminated.} Clarabel terminated with status \texttt{AlmostSolved} on all six Tier-1 Level-2 solves and on \texttt{case14\_ieee\_\_api}. Because \texttt{solve\_opf\_sos.py} minimizes over moment variables, \texttt{dual\_obj} is the SDP lower-bound side; on three cases, Clarabel's floating-point Level-2 \texttt{dual\_obj} strictly exceeded the feasible AC primal by at least $0.001\,\$/\mathrm{h}$ ($+0.293$ on \texttt{case24\_ieee\_rts\_\_sad}, $+0.071$ on \texttt{case30\_ieee\_\_sad}, and $+0.029$ on \texttt{case57\_ieee\_\_api}), and by $+0.0006\,\$/\mathrm{h}$ on \texttt{case14\_ieee\_\_api}. Exact-$\QQ$ Gram rounding with Bareiss PSD checking and $V_{\max}$ remainder absorption converts these untrusted solver outputs into mathematically valid lower bounds: reduced solver precision can only widen the absorption loss (weakening $\gamma$), never invalidate it.
+\item \textbf{Total Verified Complexity.} Across all 20 certificates, \texttt{verify\_opf\_sos.py} checks $8{,}132$ exact integer Gram blocks (up to $56 \times 56$ real symmetric dimension), absorbs $33{,}144$ nonzero remainder monomials ($33{,}170$ logged across all 20 certificates, including $26$ Level-1 terms with zero coefficient), and verifies $42{,}517$ quartic terms at Level-2 ($0$ at Level-1). Full parallel verification across all 20 certificates completes in under one minute on a single workstation using pure Python stdlib arithmetic.
+\end{enumerate}
+
+\section{Independent Verification, Tamper Resistance, and Reproducibility}
+\label{sec:verification}
+
+To prevent solver, dependency, or formatting bugs from undermining soundness, the trusted computing base is confined to the single-file verifier \texttt{verify\_opf\_sos.py} (476 lines) executed under \texttt{python3 -I -O -B} (isolated mode, optimizations enabled, no bytecode). Static AST inspection confirms that \texttt{verify\_opf\_sos.py} imports exclusively \{\texttt{fractions}, \texttt{gzip}, \texttt{hashlib}, \texttt{json}, \texttt{re}, \texttt{sys}, \texttt{zlib}\}, contains zero floating-point or complex literals, zero calls to \texttt{float}/\texttt{complex}/\texttt{eval}/\texttt{exec}, and zero \texttt{assert} statements (all checks raise explicit \texttt{Reject} exceptions that survive \texttt{-O}).
+
+\paragraph{Adversarial Tamper Suite.}
+The companion test suite \texttt{test\_tamper\_suite.py} exercises 20 positive controls and 117 negative forgery attacks (all required to raise \texttt{verify\_opf\_sos.Reject}):
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{Positive controls (20/20 PASS):} Exact acceptance of Level-2 certificates, weaker claim monotonicity ($\gamma - 1$), independent numerical identity replay at random rational $(V, p, q)$ points, Bareiss PSD unit tests including rank-1 boundary Gram matrices at resolution $2^{-60} < 10^{-15}$, exact rational evaluation of all ten IPOPT primal solutions (confirming every model constraint holds to $< 2.5\times 10^{-11}$ p.u.\ and every certified $\gamma$ lies below the primal cost), trigonometric enclosure identities ($\tan^2 30^{\circ} = 1/3$, $\cos^2 30^{\circ} = 3/4$, width $< 10^{-15}$), and absence of stray bytecode caches.
+\item \textbf{Negative forgery attacks (117/117 REJECTED):} Claim inflation down to $10^{-30}$, boundary Gram diagonal perturbations of $2^{-60}$, degree-6 thermal localizer and degree-8 two-factor thermal-product smuggling (checked in-process via \texttt{verify()}, with the degree-8 substitution also checked end-to-end through the multi-file \texttt{verify\_all.sh} wrapper), zero-weight degree-4 padding attempting to relabel Level-1 as Level-2, duplicate JSON keys including embedded newlines and lone UTF-16 surrogates, upstream file SHA-256 tampering and re-pinned model perturbations (demand, voltage bounds, generator limits, cost convexity, phase shifters, angle limits, thermal limits), Gram diagonal/off-diagonal/imaginary corruption, clique duplicates, negative scalar multipliers, dropped constraint families, and invalid zero-current claims on load or generator buses.
+\end{itemize}
+
+\paragraph{License Hygiene and Replay.}
+Our code, verifier, tamper suite, certificates, and manuscript are licensed uniformly under \texttt{MIT}. Upstream \texttt{PGLib-OPF v23.07} files (\texttt{CC-BY-4.0}) are never vendored; \texttt{fetch\_upstream.py} downloads and verifies all 12 required files against exact SHA-256 digests pinned to commit \texttt{dc6be4b2f85ca0e776952ec22cbd4c22396ea5a3}. The full verification pipeline replays with zero external packages via:
+\begin{quote}\small\ttfamily
+shasum -a 256 -c MANIFEST.sha256\\
+python3 -I -O -B fetch\_upstream.py \_upstream\_pglib\_opf\\
+sh verify\_all.sh \_upstream\_pglib\_opf | diff -u reference\_verify.log -\\
+python3 -I -O -B test\_tamper\_suite.py \_upstream\_pglib\_opf certs
+\end{quote}
+
+\section{Limitations and Future Work}
+\label{sec:discussion}
+
+Three limitations merit explicit discussion. First, our certificates prove exact-$\QQ$ global \emph{lower} bounds, whereas the reported AC primal costs and optimality gaps remain numerical; pairing selective Level-2 rational lower bounds with interval-existence primal upper certificates (as in~\cite{daugherty2026catalogue}) would elevate the gap percentages themselves into full exact-$\QQ$ optimality intervals. Second, on \texttt{case118\_ieee\_\_api}, the remaining $0.3845\%$ numerical gap reflects both the $35.42\,\$/\mathrm{h}$ absorption loss and selective clique coverage; tighter clique selection around congested loops and higher-precision SDP polishing should reduce this gap further. Third, our current verifier enforces \texttt{shift == 0} and convex quadratic generator costs, matching all ten target benchmarks; extending exact trigonometric enclosures to fixed nonzero phase shifters and piecewise-linear cost models is straightforward within the same polynomial-identity architecture.
+
+{\raggedright
+\begin{thebibliography}{9}
+
+\bibitem{babaeinejadsarookolaee2019pglib}
+S.~Babaeinejadsarookolaee, A.~Birchfield, R.~D.~Christie, C.~Coffrin, C.~DeMarco, R.~Diao, M.~Ferris, S.~Fliscounakis, S.~Greene, R.~Huang, C.~Josz, R.~Korab, B.~Lesieutre, J.~Maeght, T.~W.~K.~Mak, D.~K.~Molzahn, T.~J.~Overbye, P.~Panciatici, B.~Park, J.~Snodgrass, A.~Tbaileh, P.~Van~Hentenryck, and R.~Zimmerman,
+``The Power Grid Library for Benchmarking AC Optimal Power Flow Algorithms,''
+arXiv:1908.02788, 2019 (benchmark release \texttt{PGLib-OPF v23.07}, commit \texttt{dc6be4b2}).
+
+\bibitem{lasserre2001global}
+J.~B.~Lasserre,
+``Global Optimization with Polynomials and the Problem of Moments,''
+\emph{SIAM Journal on Optimization}, vol.~11, no.~3, pp.~796--817, 2001.
+
+\bibitem{wang2022certifying}
+J.~Wang, V.~Magron, and J.~B.~Lasserre,
+``Certifying Global Optimality of AC-OPF Solutions via Sparse Polynomial Optimization,''
+\emph{Electric Power Systems Research}, vol.~213, 108683, 2022.
+\href{https://doi.org/10.1016/j.epsr.2022.108683}{doi:10.1016/j.epsr.2022.108683} (arXiv:2109.10005).
+
+\bibitem{oustry2022certified}
+A.~Oustry, C.~D'Ambrosio, L.~Liberti, and M.~Ruiz,
+``Certified and Accurate SDP Bounds for the ACOPF Problem,''
+\emph{Electric Power Systems Research}, vol.~212, 108278, 2022.
+\href{https://doi.org/10.1016/j.epsr.2022.108278}{doi:10.1016/j.epsr.2022.108278}.
+
+\bibitem{lefranc2024second}
+A.~Le~Franc, V.~Magron, J.~B.~Lasserre, M.~Ruiz, and P.~Panciatici,
+``Minimal Sparsity for Second-Order Moment-SOS Relaxations of the AC-OPF Problem,''
+\emph{IEEE Transactions on Power Systems}, vol.~39, no.~3, pp.~5408--5415, May 2024.
+\href{https://doi.org/10.1109/TPWRS.2023.3333691}{doi:10.1109/TPWRS.2023.3333691} (arXiv:2305.19232).
+
+\bibitem{daugherty2026small}
+B.~W.~Daugherty, G.~Ward, and S.~Ryan,
+``Exactly Verified Optimality Intervals for the Small PGLib-OPF Cases,''
+Zenodo, 2026.
+\href{https://doi.org/10.5281/zenodo.23617827}{doi:10.5281/zenodo.23617827}.
+
+\bibitem{daugherty2026catalogue}
+B.~W.~Daugherty, G.~Ward, and S.~Ryan,
+``Certified Optimality Intervals for the PGLib-OPF Benchmark Library,''
+Zenodo, 2026.
+\href{https://doi.org/10.5281/zenodo.23592205}{doi:10.5281/zenodo.23592205}.
+
+\bibitem{daugherty2026ots}
+B.~W.~Daugherty, G.~Ward, and S.~Ryan,
+``Exact Certificates for AC Optimal Transmission Switching,''
+Zenodo, 2026.
+\href{https://doi.org/10.5281/zenodo.23590481}{doi:10.5281/zenodo.23590481}.
+
+\end{thebibliography}
+}
+
+\end{document}
